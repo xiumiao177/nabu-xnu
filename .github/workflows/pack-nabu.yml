@@ -93,7 +93,7 @@ jobs:
       - name: Build the FAT payload (kernel + nabu ADT)
         working-directory: base
         run: python3 scripts/build-payload.py
-      - name: Ensure both DTB names exist (UEFI: nabu.dtb, bootimg: raphael.dtb)
+      - name: Ensure both DTB names exist (UEFI nabu.dtb / bootimg raphael.dtb)
         working-directory: base
         run: |
           ls -la inputs/uefi-prebuilt/ || true
