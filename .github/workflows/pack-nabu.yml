@@ -74,6 +74,12 @@ jobs:
           git -C unixnu apply ../patches/unixnu-guacamole.patch
           git -C uefi apply ../patches/aloha-guacamole.patch
           git -C unixnu/drivers/DarwinBoot apply ../../../patches/darwinboot-guacamole.patch
+      - name: Patch UniXNU to scan physical DDR for the payload
+        working-directory: base
+        run: |
+          cp ../scanpatch.py scanpatch.py
+          python3 scanpatch.py
+          grep -n "PublishScanPhysical" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c | head -3
       - name: Fetch the nabu DTB from the Aloha tree
         working-directory: base
         run: bash scripts/get-raphael-dtb.sh
