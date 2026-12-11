@@ -21,10 +21,7 @@ jobs:
           mkdir -p base/inputs/raphael && cp kernel-raphael-8796.macho base/inputs/raphael/kernel.macho
           sed -i 's/xiaomi-raphael/xiaomi-nabu/g' base/scripts/build-firmware.py
           sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g' base/scripts/get-raphael-dtb.sh
-          # UEFI wants inputs/uefi-prebuilt/nabu.dtb; build-bootimg.py hardcodes
-          # raphael.dtb - keep both names pointing at the same nabu DTB
-          printf '\ncp "$DEST" "$ROOT/inputs/uefi-prebuilt/raphael.dtb"\n' >> base/scripts/get-raphael-dtb.sh
-          tail -4 base/scripts/get-raphael-dtb.sh
+          tail -3 base/scripts/get-raphael-dtb.sh
           echo '--- board.toml ---'; head -20 base/board.toml
           echo '--- scripts present ---'; ls base/scripts/ | head -20
           echo '--- patches ---'; ls base/patches/ | head -5
@@ -96,6 +93,18 @@ jobs:
       - name: Build the FAT payload (kernel + nabu ADT)
         working-directory: base
         run: python3 scripts/build-payload.py
+      - name: Ensure both DTB names exist (UEFI: nabu.dtb, bootimg: raphael.dtb)
+        working-directory: base
+        run: |
+          ls -la inputs/uefi-prebuilt/ || true
+          if [ -f inputs/uefi-prebuilt/nabu.dtb ]; then
+            cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
+          elif [ -f inputs/uefi-prebuilt/raphael.dtb ]; then
+            cp -f inputs/uefi-prebuilt/raphael.dtb inputs/uefi-prebuilt/nabu.dtb
+          else
+            echo '::error::no DTB in inputs/uefi-prebuilt/'; exit 1
+          fi
+          ls -la inputs/uefi-prebuilt/
       - name: Pack the Android boot image
         working-directory: base
         run: python3 scripts/build-bootimg.py
