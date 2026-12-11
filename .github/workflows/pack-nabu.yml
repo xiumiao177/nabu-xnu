@@ -4,27 +4,45 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - name: Stage the prebuilt SM8150 kernel as kernel.macho
+      - name: Checkout the full ios16-sweet tree as the build base
+        uses: actions/checkout@v4
+        with:
+          repository: jackyhowh/UniXNU-raphael
+          ref: ios16-sweet
+          path: base
+      - name: Overlay the nabu profile onto the base tree
         run: |
-          mkdir -p inputs/raphael
-          cp kernel-raphael-8796.macho inputs/raphael/kernel.macho
-          ls -la inputs/raphael/
+          cp board-nabu.toml base/board.toml
+          cp make-nabu-adt.py base/scripts/make-nabu-adt.py
+          mkdir -p base/adt && cp mkadt/nabu.adt base/adt/nabu.adt
+          mkdir -p base/inputs/raphael && cp kernel-raphael-8796.macho base/inputs/raphael/kernel.macho
+          sed -i 's/xiaomi-raphael/xiaomi-nabu/g' base/scripts/build-firmware.py
+          sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g' base/scripts/get-raphael-dtb.sh
+          echo '--- board.toml ---'; head -20 base/board.toml
+          echo '--- scripts present ---'; ls base/scripts/ | head -20
+          echo '--- patches ---'; ls base/patches/ | head -5
       - name: Checkout UniXNU driver (pinned)
         uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
           ref: b6ae99c17194e6a18fd819d3148e69fe405e91fc
-          path: unixnu
+          path: base/unixnu
           submodules: false
-      - name: Init submodules (skip the broken NativeMetal pin)
+      - name: Init submodules, dropping the broken NativeMetal pin
         run: |
-          cd unixnu
-          git config --file .gitmodules --remove-section submodule.drivers/NativeMetal 2>/dev/null || true
-          git submodule sync --recursive || true
-          git -c protocol.version=2 submodule update --init --recursive --depth 1 || true
+          cd base/unixnu
+          python3 - <<'E'
+          import re
+          s=open('.gitmodules').read()
+          s=re.sub(r'\[submodule "drivers/NativeMetal"\][^\[]*', '', s)
+          open('.gitmodules','w').write(s)
+          print('removed NativeMetal entry')
+          E
+          git submodule sync || true
+          git submodule update --init --recursive || true
           echo '--- submodules ---'
           git submodule status --recursive | head -20 || true
           test -f drivers/DarwinBoot/DarwinBootPkg/DarwinBoot.dsc && echo 'DarwinBoot OK' || echo '::error::DarwinBoot submodule missing'
@@ -33,7 +51,7 @@ jobs:
         with:
           repository: Project-Aloha/mu_aloha_platforms
           ref: 0b79812897177e9fdd1fb8cb02f05f5338322541
-          path: uefi
+          path: base/uefi
           submodules: recursive
       - uses: actions/setup-python@v5
         with:
@@ -48,24 +66,18 @@ jobs:
             if [ -n "$cand" ]; then sudo ln -sf "$cand" "/usr/local/bin/$t"; fi
           done
           command -v clang lld-link llvm-lib llvm-rc
-          pip install -r unixnu/requirements.txt || true
-      - name: Switch the board profile to nabu
-        run: |
-          cp board-nabu.toml board.toml
-          cp make-nabu-adt.py scripts/make-nabu-adt.py
-          mkdir -p adt
-          cp mkadt/nabu.adt adt/nabu.adt
-          sed -i 's/xiaomi-raphael/xiaomi-nabu/g' scripts/build-firmware.py
-          sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g; s|Device/xiaomi-raphael|Device/xiaomi-nabu|g' scripts/get-raphael-dtb.sh
-          echo '--- board.toml ---'; head -22 board.toml
+          pip install -r base/unixnu/requirements.txt || true
       - name: Apply the SM8150 patches
+        working-directory: base
         run: |
           git -C unixnu apply ../patches/unixnu-guacamole.patch
           git -C uefi apply ../patches/aloha-guacamole.patch
           git -C unixnu/drivers/DarwinBoot apply ../../../patches/darwinboot-guacamole.patch
       - name: Fetch the nabu DTB from the Aloha tree
+        working-directory: base
         run: bash scripts/get-raphael-dtb.sh
       - name: Fetch the prebuilt BaseCrypto driver
+        working-directory: base
         run: |
           DEST=uefi/MU_BASECORE/CryptoPkg/Binaries/edk2-basecrypto-driver-bin_extdep
           mkdir -p "$DEST"
@@ -73,22 +85,26 @@ jobs:
           unzip -q -o /tmp/cryptobin.zip -d "$DEST"
           ls -l "$DEST/Driver/Bin/CryptoDriver.inc.dsc"
       - name: Build the UEFI firmware volume (SM8150 + xiaomi-nabu)
+        working-directory: base
         env:
           EXTRA_OPTFLAGS: "-Wno-error"
         run: python3 scripts/build-firmware.py
       - name: Build the FAT payload (kernel + nabu ADT)
+        working-directory: base
         run: python3 scripts/build-payload.py
       - name: Pack the Android boot image
+        working-directory: base
         run: python3 scripts/build-bootimg.py
       - name: Report
+        working-directory: base
         run: cat out/raphael/boot/boot.json
       - name: Dump logs on failure
         if: failure()
         run: |
-          ls -la out/raphael/logs/ 2>/dev/null || true
-          for f in out/raphael/logs/*.log; do [ -f "$f" ] || continue; echo "--- $f ---"; tail -60 "$f"; done
+          ls -la base/out/raphael/logs/ 2>/dev/null || true
+          for f in base/out/raphael/logs/*.log; do [ -f "$f" ] || continue; echo "--- $f ---"; tail -60 "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: boot-nabu.img
-          path: out/raphael/boot/boot-raphael.img
+          path: base/out/raphael/boot/boot-raphael.img
           if-no-files-found: error
