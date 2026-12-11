@@ -1,0 +1,12 @@
+name: diag2
+on:
+  workflow_dispatch:
+jobs:
+  m13:
+    runs-on: macos-13
+    steps:
+      - run: echo ok13
+  mlatest:
+    runs-on: macos-latest
+    steps:
+      - run: echo oklatest
