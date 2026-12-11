@@ -18,7 +18,16 @@ jobs:
           repository: UniXNU/UniXNU
           ref: b6ae99c17194e6a18fd819d3148e69fe405e91fc
           path: unixnu
-          submodules: recursive
+          submodules: false
+      - name: Init submodules (skip the broken NativeMetal pin)
+        run: |
+          cd unixnu
+          git config --file .gitmodules --remove-section submodule.drivers/NativeMetal 2>/dev/null || true
+          git submodule sync --recursive || true
+          git -c protocol.version=2 submodule update --init --recursive --depth 1 || true
+          echo '--- submodules ---'
+          git submodule status --recursive | head -20 || true
+          test -f drivers/DarwinBoot/DarwinBootPkg/DarwinBoot.dsc && echo 'DarwinBoot OK' || echo '::error::DarwinBoot submodule missing'
       - name: Checkout Project Aloha UEFI (SM8150)
         uses: actions/checkout@v4
         with:
@@ -44,11 +53,11 @@ jobs:
         run: |
           cp board-nabu.toml board.toml
           cp make-nabu-adt.py scripts/make-nabu-adt.py
-          cp mkadt/nabu.adt adt/nabu.adt 2>/dev/null || (mkdir -p adt && cp mkadt/nabu.adt adt/nabu.adt)
+          mkdir -p adt
+          cp mkadt/nabu.adt adt/nabu.adt
           sed -i 's/xiaomi-raphael/xiaomi-nabu/g' scripts/build-firmware.py
           sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g; s|Device/xiaomi-raphael|Device/xiaomi-nabu|g' scripts/get-raphael-dtb.sh
-          echo '--- board.toml head ---'; head -20 board.toml
-          grep -n 'xiaomi-nabu\|nabu.dtb' scripts/build-firmware.py | head -5
+          echo '--- board.toml ---'; head -22 board.toml
       - name: Apply the SM8150 patches
         run: |
           git -C unixnu apply ../patches/unixnu-guacamole.patch
@@ -73,6 +82,11 @@ jobs:
         run: python3 scripts/build-bootimg.py
       - name: Report
         run: cat out/raphael/boot/boot.json
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          ls -la out/raphael/logs/ 2>/dev/null || true
+          for f in out/raphael/logs/*.log; do [ -f "$f" ] || continue; echo "--- $f ---"; tail -60 "$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: boot-nabu.img
