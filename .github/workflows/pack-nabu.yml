@@ -1,0 +1,80 @@
+name: pack-nabu
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the prebuilt SM8150 kernel as kernel.macho
+        run: |
+          mkdir -p inputs/raphael
+          cp kernel-raphael-8796.macho inputs/raphael/kernel.macho
+          ls -la inputs/raphael/
+      - name: Checkout UniXNU driver (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: b6ae99c17194e6a18fd819d3148e69fe405e91fc
+          path: unixnu
+          submodules: recursive
+      - name: Checkout Project Aloha UEFI (SM8150)
+        uses: actions/checkout@v4
+        with:
+          repository: Project-Aloha/mu_aloha_platforms
+          ref: 0b79812897177e9fdd1fb8cb02f05f5338322541
+          path: uefi
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build uuid-dev bison flex nasm iasl gcc g++ python3-dev clang lld llvm mtools unzip zip
+          for t in clang lld-link llvm-lib llvm-rc; do
+            if command -v "$t" >/dev/null 2>&1; then continue; fi
+            cand=$(ls /usr/lib/llvm-*/bin/"$t" /usr/bin/"$t"-* 2>/dev/null | sort -V | tail -1)
+            if [ -n "$cand" ]; then sudo ln -sf "$cand" "/usr/local/bin/$t"; fi
+          done
+          command -v clang lld-link llvm-lib llvm-rc
+          pip install -r unixnu/requirements.txt || true
+      - name: Switch the board profile to nabu
+        run: |
+          cp board-nabu.toml board.toml
+          cp make-nabu-adt.py scripts/make-nabu-adt.py
+          cp mkadt/nabu.adt adt/nabu.adt 2>/dev/null || (mkdir -p adt && cp mkadt/nabu.adt adt/nabu.adt)
+          sed -i 's/xiaomi-raphael/xiaomi-nabu/g' scripts/build-firmware.py
+          sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g; s|Device/xiaomi-raphael|Device/xiaomi-nabu|g' scripts/get-raphael-dtb.sh
+          echo '--- board.toml head ---'; head -20 board.toml
+          grep -n 'xiaomi-nabu\|nabu.dtb' scripts/build-firmware.py | head -5
+      - name: Apply the SM8150 patches
+        run: |
+          git -C unixnu apply ../patches/unixnu-guacamole.patch
+          git -C uefi apply ../patches/aloha-guacamole.patch
+          git -C unixnu/drivers/DarwinBoot apply ../../../patches/darwinboot-guacamole.patch
+      - name: Fetch the nabu DTB from the Aloha tree
+        run: bash scripts/get-raphael-dtb.sh
+      - name: Fetch the prebuilt BaseCrypto driver
+        run: |
+          DEST=uefi/MU_BASECORE/CryptoPkg/Binaries/edk2-basecrypto-driver-bin_extdep
+          mkdir -p "$DEST"
+          curl -sL -o /tmp/cryptobin.zip https://github.com/microsoft/mu_crypto_release/releases/download/v1.1.3/Mu_CryptoBin_v1_1_3.zip
+          unzip -q -o /tmp/cryptobin.zip -d "$DEST"
+          ls -l "$DEST/Driver/Bin/CryptoDriver.inc.dsc"
+      - name: Build the UEFI firmware volume (SM8150 + xiaomi-nabu)
+        env:
+          EXTRA_OPTFLAGS: "-Wno-error"
+        run: python3 scripts/build-firmware.py
+      - name: Build the FAT payload (kernel + nabu ADT)
+        run: python3 scripts/build-payload.py
+      - name: Pack the Android boot image
+        run: python3 scripts/build-bootimg.py
+      - name: Report
+        run: cat out/raphael/boot/boot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boot-nabu.img
+          path: out/raphael/boot/boot-raphael.img
+          if-no-files-found: error
