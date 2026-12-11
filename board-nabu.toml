@@ -15,7 +15,11 @@ description = "Xiaomi Pad 5 (nabu)"
 kit = "nabu"
 
 [firmware]
-config = "nabu"
+# Resources/Configs/<config>.toml only carries boot-image packing values
+# (kernel_offset/tags_offset/pagesize/header_version) - NOT resolution.
+# The aloha-guacamole.patch creates guacamole.toml, so reuse it; the actual
+# device identity comes from TARGET_DEVICE below.
+config = "guacamole"
 dsc = "Platforms/SurfaceDuo1Pkg/SurfaceDuo1NoSb.dsc"
 fd = "Build/SurfaceDuo1Pkg/{target}_CLANGPDB/FV/SM8150_EFI.fd"
 submodules = [
