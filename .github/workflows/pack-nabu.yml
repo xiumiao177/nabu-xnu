@@ -20,7 +20,9 @@ jobs:
           mkdir -p base/adt && cp mkadt/nabu.adt base/adt/nabu.adt
           mkdir -p base/inputs/raphael && cp kernel-raphael-8796.macho base/inputs/raphael/kernel.macho
           sed -i 's/xiaomi-raphael/xiaomi-nabu/g' base/scripts/build-firmware.py
-          sed -i 's/android-raphael\.dtb/android-nabu.dtb/g; s/raphael\.dtb/nabu.dtb/g' base/scripts/get-raphael-dtb.sh
+          # only the SOURCE name changes; the destination stays raphael.dtb because
+          # build-bootimg.py and build-firmware.py both look that name up
+          sed -i 's/android-raphael\.dtb/android-nabu.dtb/g' base/scripts/get-raphael-dtb.sh
           echo '--- board.toml ---'; head -20 base/board.toml
           echo '--- scripts present ---'; ls base/scripts/ | head -20
           echo '--- patches ---'; ls base/patches/ | head -5
