@@ -49,7 +49,7 @@ packages = [
 
 [firmware.defines]
 TARGET_DEVICE = "xiaomi-nabu"
-FDT = "raphael.dtb"
+FDT = "nabu.dtb"
 SHARED_CRYPTO_PATH = "{edk2}/CryptoPkg/Binaries/edk2-basecrypto-driver-bin_extdep"
 CONF_AUTOGEN_INCLUDE_PATH = "{uefi}/Common/MU/AndromedaPkg/Include"
 MU_SCHEMA_DIR = "{uefi}/Common/MU/AndromedaPkg/CfgData"
