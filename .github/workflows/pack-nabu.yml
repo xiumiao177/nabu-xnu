@@ -124,6 +124,9 @@ jobs:
         working-directory: base
         env:
           EXTRA_OPTFLAGS: "-Wno-error"
+          # DEBUG overflowed the 3 MiB FV by ~31 KiB once the four UniXNU
+          # components were added. RELEASE drops the debug sections and fits.
+          FW_TARGET: RELEASE
         run: python3 scripts/build-firmware.py
       - name: Build the FAT payload (kernel + nabu ADT)
         working-directory: base
