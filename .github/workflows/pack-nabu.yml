@@ -112,7 +112,10 @@ jobs:
           python3 dxepatch.py --base .
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.dsc.inc
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.inc
-      - name: Instrument ShengBootMemoryDxe and freeze it at entry
+          cp ../infpatch.py infpatch.py
+          python3 infpatch.py
+          grep -n "gEfiGraphicsOutputProtocolGuid" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.inf || { echo '::error::GOP depex missing'; exit 1; }
+      - name: Instrument ShengBootMemoryDxe and freeze it after the lookup
         working-directory: base
         run: |
           cp ../debugpatch3.py debugpatch3.py

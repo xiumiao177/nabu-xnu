@@ -80,9 +80,7 @@ ShengBootMemoryDxeEntry (
 
   ShowText (L"\r\n[UniXNU] stage A - driver entry reached\r\n");
   ShowFlag (L"  boot_magic=", (UINT32)(BOOT_STATUS->Magic == SHENG_STATUS_MAGIC));
-  ShowText (L"\r\n  halted before the lookup\r\n");
-
-  NABU_HALT ();
+  ShowText (L"\r\n  running the lookup\r\n");
 
   Status = ShengBootMemoryInternal (ImageHandle, SystemTable);
 
