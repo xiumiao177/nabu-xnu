@@ -32,7 +32,7 @@ jobs:
           ref: b6ae99c17194e6a18fd819d3148e69fe405e91fc
           path: base/unixnu
           submodules: false
-      - name: Init submodules, dropping the broken NativeMetal pin
+      - name: Init submodules, then force-clone DarwinBoot
         run: |
           cd base/unixnu
           python3 - <<'E'
@@ -43,10 +43,19 @@ jobs:
           print('removed NativeMetal entry')
           E
           git submodule sync || true
-          git submodule update --init --recursive || true
-          echo '--- submodules ---'
+          git submodule update --init --recursive --depth 1 || true
+          echo '--- submodules after update ---'
           git submodule status --recursive | head -20 || true
-          test -f drivers/DarwinBoot/DarwinBootPkg/DarwinBoot.dsc && echo 'DarwinBoot OK' || echo '::error::DarwinBoot submodule missing'
+          # DarwinBoot is a hard dependency (its .inf goes into DXE.inc) but the
+          # recursive update above aborts on other broken pins, leaving it empty.
+          # Clone it directly at the exact commit .gitmodules pins.
+          DB_SHA=85332b317ee80898fc78939ea64e6ca52d3837a3
+          rm -rf drivers/DarwinBoot
+          git clone --quiet https://github.com/UniXNU/DarwinBoot.git drivers/DarwinBoot
+          git -C drivers/DarwinBoot checkout --quiet "$DB_SHA"
+          echo "DarwinBoot at $(git -C drivers/DarwinBoot rev-parse --short HEAD)"
+          ls drivers/DarwinBoot | head -5
+          test -f drivers/DarwinBoot/DarwinBootPkg/Driver/DarwinBoot.inf && echo 'DarwinBoot.inf OK' || { echo '::error::DarwinBoot.inf still missing'; exit 1; }
       - name: Checkout Project Aloha UEFI (SM8150)
         uses: actions/checkout@v4
         with:
