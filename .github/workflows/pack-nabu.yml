@@ -92,9 +92,9 @@ jobs:
       - name: Patch UniXNU to read the payload from the boot partition (Block IO)
         working-directory: base
         run: |
-          cp ../scanpatch2.py scanpatch2.py
-          python3 scanpatch2.py
-          grep -n "PublishFromBootPartition" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c | head -3
+          cp ../scanpatch3.py scanpatch3.py
+          python3 scanpatch3.py
+          grep -n "ReadBlocks (BlockIo, Media->MediaId, Lba, Blocks" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || { echo '::error::block-accurate read missing'; exit 1; }
       - name: Fetch the nabu DTB from the Aloha tree
         working-directory: base
         run: |
@@ -112,14 +112,12 @@ jobs:
           python3 dxepatch.py --base .
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.dsc.inc
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.inc
-      - name: Instrument ShengBootMemoryDxe and halt at its entry
+      - name: Instrument every exit path of ShengBootMemoryDxe
         working-directory: base
         run: |
           cp ../debugpatch3.py debugpatch3.py
           python3 debugpatch3.py
-          cp ../debugpatch4.py debugpatch4.py
-          python3 debugpatch4.py
-          grep -n "stage A" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || true
+          grep -n "UniXNU\]" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || true
       - name: Fetch the prebuilt BaseCrypto driver
         working-directory: base
         run: |
