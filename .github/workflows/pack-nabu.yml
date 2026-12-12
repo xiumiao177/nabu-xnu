@@ -90,12 +90,12 @@ jobs:
           cp -f inputs/uefi-prebuilt/nabu.dtb /tmp/nabu-dtb/raphael.dtb
           cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
           echo "stashed DTB:"; ls -la /tmp/nabu-dtb/
-      - name: Report payload-lookup failures on the panel via ConOut
+      - name: Instrument every exit path of ShengBootMemoryDxe
         working-directory: base
         run: |
-          cp ../debugpatch2.py debugpatch2.py
-          python3 debugpatch2.py
-          grep -n "payload lookup failed" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || true
+          cp ../debugpatch3.py debugpatch3.py
+          python3 debugpatch3.py
+          grep -n "UniXNU\]" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || true
       - name: Fetch the prebuilt BaseCrypto driver
         working-directory: base
         run: |
