@@ -112,12 +112,14 @@ jobs:
           python3 dxepatch.py --base .
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.dsc.inc
           grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.inc
-      - name: Instrument every exit path of ShengBootMemoryDxe
+      - name: Instrument ShengBootMemoryDxe and freeze it at entry
         working-directory: base
         run: |
           cp ../debugpatch3.py debugpatch3.py
           python3 debugpatch3.py
-          grep -n "UniXNU\]" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || true
+          cp ../debugpatch5.py debugpatch5.py
+          python3 debugpatch5.py
+          grep -n "NABU_HALT\|stage A\|stage B" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c || { echo '::error::halt wrapper missing'; exit 1; }
       - name: Fetch the prebuilt BaseCrypto driver
         working-directory: base
         run: |
