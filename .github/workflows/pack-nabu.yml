@@ -82,7 +82,14 @@ jobs:
           grep -n "PublishFromBootPartition" uefi/Platforms/AndromedaPkg/Driver/ShengBootMemoryDxe/ShengBootMemoryDxe.c | head -3
       - name: Fetch the nabu DTB from the Aloha tree
         working-directory: base
-        run: bash scripts/get-raphael-dtb.sh
+        run: |
+          bash scripts/get-raphael-dtb.sh
+          ls -la inputs/uefi-prebuilt/ || true
+          mkdir -p /tmp/nabu-dtb
+          cp -f inputs/uefi-prebuilt/nabu.dtb /tmp/nabu-dtb/nabu.dtb
+          cp -f inputs/uefi-prebuilt/nabu.dtb /tmp/nabu-dtb/raphael.dtb
+          cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
+          echo "stashed DTB:"; ls -la /tmp/nabu-dtb/
       - name: Fetch the prebuilt BaseCrypto driver
         working-directory: base
         run: |
@@ -99,18 +106,18 @@ jobs:
       - name: Build the FAT payload (kernel + nabu ADT)
         working-directory: base
         run: python3 scripts/build-payload.py
-      - name: Ensure both DTB names exist (UEFI nabu.dtb / bootimg raphael.dtb)
+      - name: Restore both DTB names before packing
         working-directory: base
         run: |
-          ls -la inputs/uefi-prebuilt/ || true
-          if [ -f inputs/uefi-prebuilt/nabu.dtb ]; then
-            cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
-          elif [ -f inputs/uefi-prebuilt/raphael.dtb ]; then
-            cp -f inputs/uefi-prebuilt/raphael.dtb inputs/uefi-prebuilt/nabu.dtb
-          else
-            echo '::error::no DTB in inputs/uefi-prebuilt/'; exit 1
+          mkdir -p inputs/uefi-prebuilt
+          if [ -s /tmp/nabu-dtb/nabu.dtb ]; then
+            cp -f /tmp/nabu-dtb/nabu.dtb inputs/uefi-prebuilt/nabu.dtb
+            cp -f /tmp/nabu-dtb/raphael.dtb inputs/uefi-prebuilt/raphael.dtb
+            echo 'restored DTB from /tmp'
           fi
           ls -la inputs/uefi-prebuilt/
+          test -s inputs/uefi-prebuilt/raphael.dtb || { echo '::error::raphael.dtb missing'; exit 1; }
+          test -s inputs/uefi-prebuilt/nabu.dtb || { echo '::error::nabu.dtb missing'; exit 1; }
       - name: Pack the Android boot image
         working-directory: base
         run: python3 scripts/build-bootimg.py
