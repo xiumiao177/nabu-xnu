@@ -90,6 +90,13 @@ jobs:
           cp -f inputs/uefi-prebuilt/nabu.dtb /tmp/nabu-dtb/raphael.dtb
           cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
           echo "stashed DTB:"; ls -la /tmp/nabu-dtb/
+      - name: Add the UniXNU load chain to the nabu DXE config
+        working-directory: base
+        run: |
+          cp ../dxepatch.py dxepatch.py
+          python3 dxepatch.py --base .
+          grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.dsc.inc
+          grep -c ShengBootMemoryDxe uefi/Platforms/SurfaceDuo1Pkg/Device/xiaomi-nabu/DXE.inc
       - name: Instrument every exit path of ShengBootMemoryDxe
         working-directory: base
         run: |
