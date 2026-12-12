@@ -90,6 +90,12 @@ jobs:
           cp -f inputs/uefi-prebuilt/nabu.dtb /tmp/nabu-dtb/raphael.dtb
           cp -f inputs/uefi-prebuilt/nabu.dtb inputs/uefi-prebuilt/raphael.dtb
           echo "stashed DTB:"; ls -la /tmp/nabu-dtb/
+      - name: Route UEFI DEBUG to the framebuffer (ConOut)
+        working-directory: base
+        run: |
+          cp ../debugpatch.py debugpatch.py
+          python3 debugpatch.py
+          grep -n "UefiDebugLibConOut" uefi/Platforms/SurfaceDuo1Pkg/SurfaceDuo1NoSb.dsc || true
       - name: Fetch the prebuilt BaseCrypto driver
         working-directory: base
         run: |
