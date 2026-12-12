@@ -5,6 +5,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      # build-firmware.py AND build-bootimg.py both derive their output path
+      # from FW_TARGET, so it has to be set for the whole job - otherwise the
+      # packer looks in DEBUG_CLANGPDB while the firmware was built in RELEASE.
+      FW_TARGET: RELEASE
+      EXTRA_OPTFLAGS: "-Wno-error"
     steps:
       - uses: actions/checkout@v4
       - name: Checkout the full ios16-sweet tree as the build base
@@ -122,11 +128,6 @@ jobs:
           ls -l "$DEST/Driver/Bin/CryptoDriver.inc.dsc"
       - name: Build the UEFI firmware volume (SM8150 + xiaomi-nabu)
         working-directory: base
-        env:
-          EXTRA_OPTFLAGS: "-Wno-error"
-          # DEBUG overflowed the 3 MiB FV by ~31 KiB once the four UniXNU
-          # components were added. RELEASE drops the debug sections and fits.
-          FW_TARGET: RELEASE
         run: python3 scripts/build-firmware.py
       - name: Build the FAT payload (kernel + nabu ADT)
         working-directory: base
