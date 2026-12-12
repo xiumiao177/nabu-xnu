@@ -231,7 +231,14 @@ def main():
 
     if OLD_CALL in src:
         src = src.replace(OLD_CALL, NEW_CALL, 1)
-    elif NEW_CALL not in src:
+    elif 'if (PublishScan ()) {' in src:
+        # upstream call site: no PublishScanPhysical in this build
+        src = src.replace(
+            'if (PublishScan ()) {',
+            'if (PublishScan () || PublishFromBootPartition ()) {',
+            1,
+        )
+    else:
         sys.exit('scanpatch3: PublishScan call anchor missing')
 
     open(path, 'w').write(src)
