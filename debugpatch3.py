@@ -48,7 +48,7 @@ MARK_DTB_OK = r'''    if (PublishInitrd ((VOID *)(UINTN)Dtb)) {
       Show (L"[UniXNU] payload found via DTB /chosen");
       BOOT_STATUS->Initrd = 1;'''
 
-MARK_SCAN_OK = r'''  if (PublishScan () || PublishScanPhysical () || PublishFromBootPartition ()) {
+MARK_SCAN_OK = r'''  if (PublishScan () || PublishFromBootPartition ()) {
     Show (L"[UniXNU] payload found via memory/BlockIO scan");
     BOOT_STATUS->Scan = 1;'''
 
@@ -91,7 +91,7 @@ def main():
         src = src.replace(anchor_dtb, MARK_DTB_OK, 1)
 
     # 4) 扫描/BlockIO 成功
-    anchor_scan = '  if (PublishScan () || PublishScanPhysical () || PublishFromBootPartition ()) {\n    BOOT_STATUS->Scan = 1;'
+    anchor_scan = '  if (PublishScan () || PublishFromBootPartition ()) {\n    BOOT_STATUS->Scan = 1;'
     if anchor_scan not in src:
         anchor_scan = '  if (PublishScan () || PublishFromBootPartition ()) {\n    BOOT_STATUS->Scan = 1;'
     if anchor_scan in src:
