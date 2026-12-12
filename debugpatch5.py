@@ -35,7 +35,7 @@ HELPER = r'''
 STATIC
 VOID
 ShowText (
-  IN CONST CHAR16  *Text
+  IN CHAR16  *Text
   )
 {
   if ((gST != NULL) && (gST->ConOut != NULL)) {
@@ -46,7 +46,7 @@ ShowText (
 STATIC
 VOID
 ShowFlag (
-  IN CONST CHAR16  *Label,
+  IN CHAR16  *Label,
   IN UINT32        Value
   )
 {
