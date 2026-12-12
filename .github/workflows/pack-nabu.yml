@@ -121,6 +121,11 @@ jobs:
       - name: Pack the Android boot image
         working-directory: base
         run: python3 scripts/build-bootimg.py
+      - name: Convert the packed image to boot header v3
+        working-directory: base
+        run: |
+          cp ../to_v3.py to_v3.py
+          python3 to_v3.py out/raphael/boot/boot-raphael.img
       - name: Report
         working-directory: base
         run: cat out/raphael/boot/boot.json
